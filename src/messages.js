@@ -1,6 +1,7 @@
 // 🧾 أنواع اللوقات + شكل رسايل الدسكورد
 const { EmbedBuilder, AttachmentBuilder } = require('discord.js');
 const { renderTrailGif } = require('./trail');
+const { loadImage } = require('@napi-rs/canvas');
 
 // ------------------------------------------------ أنواع اللوقات
 const LOGS = {
@@ -23,6 +24,27 @@ async function avatar(userId) {
     avatarCache.set(userId, { url, until: Date.now() + 6 * 3600e3 });
     return url;
   } catch { return null; }
+}
+
+// صورة الشخصية كاملة (الجسم) من روبلوكس — تنحط داخل الفديو على ارتفاعه الحقيقي
+const bodyCache = new Map();
+async function bodyAvatar(userId) {
+  if (!userId || userId < 1) return { url: null, img: null };
+  const hit = bodyCache.get(userId);
+  if (hit && hit.until > Date.now()) return hit;
+  let url = null, img = null;
+  try {
+    const r = await fetch(`https://thumbnails.roblox.com/v1/users/avatar?userIds=${userId}&size=150x150&format=Png&isCircular=false`);
+    const j = await r.json();
+    url = j?.data?.[0]?.imageUrl || null;
+    if (url) {
+      const b = await fetch(url);
+      if (b.ok) img = await loadImage(Buffer.from(await b.arrayBuffer()));
+    }
+  } catch { /* بدون صورة */ }
+  const v = { url, img, until: Date.now() + 6 * 3600e3 };
+  bodyCache.set(userId, v);
+  return v;
 }
 
 const profile = (id, name) => (id ? `[${name}](https://www.roblox.com/users/${id}/profile)` : String(name ?? '-'));
@@ -55,13 +77,14 @@ async function buildMessage(e) {
     if (e.accountAge != null) extra.push(`👶 عمر الحساب ${e.accountAge} يوم`);
     if (extra.length) embed.addFields({ name: 'معلومات', value: extra.join('  •  '), inline: true });
     embed.addFields({ name: 'الخادم', value: `${serverText(e.server)} • ${e.playersInServer ?? '?'} لاعب`, inline: true });
-    const thumb = await avatar(e.userId);
+    const body = await bodyAvatar(e.userId);
+    const thumb = body.url || await avatar(e.userId);
     if (thumb) embed.setThumbnail(thumb);
-    const gif = (() => { try { return renderTrailGif(e.trail, { detT: e.detT, name: e.name, label: e.kind || '' }); } catch (err) { console.error('GIF:', err.message); return null; } })();
+    const gif = (() => { try { return renderTrailGif(e.trail, { detT: e.detT, name: e.name, label: e.kind || '', avatar: body.img }); } catch (err) { console.error('GIF:', err.message); return null; } })();
     if (gif) {
       files.push(new AttachmentBuilder(gif, { name: 'evidence.gif' }));
       embed.setImage('attachment://evidence.gif');
-      embed.setFooter({ text: 'الفديو = حركة اللاعب آخر 8 ثواني من السيرفر (أحمر = بالهوا) • الإعادة ثلاثية الأبعاد بلوحة الأدمن ← 🛡️ الحماية' });
+      embed.setFooter({ text: 'الفديو = شخصية اللاعب وحركته آخر 8 ثواني من السيرفر (يمين: ارتفاعه عن الأرض • أحمر = بالهوا) • الإعادة ثلاثية الأبعاد بلوحة الأدمن ← 🛡️ الحماية' });
     } else {
       embed.setFooter({ text: 'ما فيه تسجيل حركة لهالتنبيه' });
     }

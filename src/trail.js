@@ -12,8 +12,8 @@ GlobalFonts.registerFromPath(path.join(FONT_DIR, 'DejaVuSans-Bold.ttf'), 'DVB');
 
 const W = 640, H = 362;
 const MAP = { x: 12, y: 40, w: 300, h: 288 };
-const GR = { x: 330, y: 40, w: 298, h: 130 };
-const SP = { x: 330, y: 198, w: 298, h: 130 };
+const GR = { x: 330, y: 40, w: 298, h: 160 };
+const SP = { x: 330, y: 228, w: 298, h: 100 };
 const FRAMES = 50;
 const BG = '#14141a', PANEL = '#20202a', GRID = '#30303c', TXT = '#e6e6ee', DIM = '#9090a0';
 const GOLD = '#f5c33c', RED = '#ff4d4d', GREEN = '#50e678', YEL = '#ffc83c', BLUE = '#5aa0ff';
@@ -80,6 +80,8 @@ function renderTrailGif(trail, opts = {}) {
   const mx = (x) => MAP.x + MAP.w / 2 + (x - cx) * scale;
   const mz = (z) => MAP.y + MAP.h / 2 + (z - cz) * scale;
   const gx = (r, t) => r.x + ((t - t0) / dur) * r.w;
+  // الارتفاع: نخلي فوق مساحة للشخصية
+  const hy = (g) => GR.y + GR.h - 4 - (g / maxG) * (GR.h - 58);
 
   // الخلفية الثابتة (ترسم مرة وحدة)
   const base = createCanvas(W, H);
@@ -88,7 +90,7 @@ function renderTrailGif(trail, opts = {}) {
   b.fillStyle = GOLD; b.font = '15px DVB';
   b.fillText(`${opts.name || 'player'}  —  ${opts.label || 'evidence'}`, 12, 22);
   panel(b, MAP, 'TOP VIEW (path)');
-  panel(b, GR, 'HEIGHT ABOVE GROUND (studs)');
+  panel(b, GR, 'SIDE VIEW - HEIGHT ABOVE GROUND (studs)');
   panel(b, SP, 'SPEED (studs/s)');
   // شبكة الخريطة
   b.strokeStyle = GRID; b.lineWidth = 1;
@@ -111,13 +113,15 @@ function renderTrailGif(trail, opts = {}) {
   // خطوط الرسوم
   const line = (r, vals, max, color) => {
     b.strokeStyle = color; b.lineWidth = 2; b.beginPath();
-    S.forEach((s, i) => { const X = gx(r, s.t), Y = r.y + r.h - (vals[i] / max) * (r.h - 8); i ? b.lineTo(X, Y) : b.moveTo(X, Y); });
+    S.forEach((s, i) => { const X = gx(r, s.t), Y = r === GR ? hy(vals[i]) : r.y + r.h - (vals[i] / max) * (r.h - 8); i ? b.lineTo(X, Y) : b.moveTo(X, Y); });
     b.stroke();
     b.fillStyle = DIM; b.font = '10px DV';
     b.fillText(String(Math.round(max)), r.x + r.w - 30, r.y + 12);
   };
+  // الأرض تحت (عشان يبان إنه فوقها)
+  b.fillStyle = '#4a3b28'; b.fillRect(GR.x, GR.y + GR.h - 4, GR.w, 4);
   // حد "بالهوا" بالرسم
-  const hY = GR.y + GR.h - (10 / maxG) * (GR.h - 8);
+  const hY = hy(10);
   b.strokeStyle = '#663333'; b.setLineDash([4, 4]); b.beginPath(); b.moveTo(GR.x, hY); b.lineTo(GR.x + GR.w, hY); b.stroke(); b.setLineDash([]);
   line(GR, S.map((s) => s.g), maxG, YEL);
   line(SP, sp, maxSp, BLUE);
@@ -152,6 +156,19 @@ function renderTrailGif(trail, opts = {}) {
     // اللاعب
     f.fillStyle = GOLD; f.beginPath(); f.arc(mx(c.x), mz(c.z), 6, 0, Math.PI * 2); f.fill();
     f.strokeStyle = '#000'; f.lineWidth = 1.5; f.stroke();
+    // شخصية اللاعب نفسها على ارتفاعه الحقيقي (من صورة روبلوكس)
+    {
+      const X = gx(GR, t), Y = hy(c.g);
+      if (opts.avatar) {
+        const h = 46, w = 46;
+        f.save();
+        f.beginPath(); f.rect(GR.x, GR.y, GR.w, GR.h); f.clip();
+        f.drawImage(opts.avatar, X - w / 2, Y - h + 4, w, h);
+        f.restore();
+      } else {
+        f.fillStyle = GOLD; f.beginPath(); f.arc(X, Y - 6, 6, 0, Math.PI * 2); f.fill();
+      }
+    }
     // مؤشر الوقت
     f.strokeStyle = '#ffffff'; f.lineWidth = 1;
     for (const r of [GR, SP]) { const X = gx(r, t); f.beginPath(); f.moveTo(X, r.y); f.lineTo(X, r.y + r.h); f.stroke(); }
