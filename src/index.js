@@ -102,7 +102,8 @@ client.on('interactionCreate', async (i) => {
       });
       const base = { t: now, server: 'test', playersInServer: 1, userId: 1, name: 'TestPlayer', displayName: 'تجربة' };
       await handle({ ...base, type: 'suspicious', id: 'TEST1', label: '🕊️ طيران', detail: 'تجربة: معلّق بالهوا 3 ثواني', action: 'alert', detT: now - 3, trail: demoTrail });
-      await handle({ ...base, type: 'autoban', id: 'TEST2', label: '🕊️ طيران', detail: 'تجربة: معلّق بالهوا 7 ثواني', action: 'ban', banMinutes: 0, detT: now - 1, trail: demoTrail });
+      await handle({ ...base, type: 'suspicious', id: 'TEST2', label: '🔴 🕊️ طيران', detail: 'تجربة: معلّق بالهوا 7 ثواني', action: 'alert', severe: true, detT: now - 1, trail: demoTrail });
+      await handle({ ...base, type: 'suspicious', id: 'TEST3', label: '💰 فلوس بدون سبب', detail: 'تجربة: جاه 40000 ريال خلال دقيقة (آخر زيادة +40000)', action: 'alert', trail: demoTrail });
       await handle({ ...base, type: 'admin', by: 'Nawaf_30000XD', byId: 502490881, action: 'إعطاء فلوس', target: 'TestPlayer', info: '1000' });
       await handle({ ...base, type: 'punish', by: 'Nawaf_30000XD', byId: 502490881, action: 'تايم اوت 60د', target: 'TestPlayer', targetId: 1, reason: 'تجربة', minutes: 60, untilT: now + 3600 });
       return i.editReply('✅ انرسلت رسالة تجربة لكل لوق محدد (اللي ما له قناة ما يرسل)');

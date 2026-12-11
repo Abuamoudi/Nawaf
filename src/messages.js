@@ -6,7 +6,6 @@ const { loadImage } = require('@napi-rs/canvas');
 // ------------------------------------------------ أنواع اللوقات
 const LOGS = {
   suspicious: { cmd: 'لوق-الشبهة', title: '⚠️ لوق الشبهة', desc: 'تنبيهات الحماية التلقائية (مشكوك فيه) مع فديو الحركة', color: 0xf0a020, env: 'LOG_SUSPICIOUS' },
-  autoban:    { cmd: 'لوق-الباند', title: '⛔ لوق الباند التلقائي', desc: 'البانات اللي سواها نظام الحماية مع فديو الحركة', color: 0xd03030, env: 'LOG_AUTOBAN' },
   admin:      { cmd: 'لوق-الأدمن', title: '🛠️ لوق أوامر الأدمن', desc: 'كل أوامر لوحة الأدمن (ما عدا المراقبة)', color: 0x3c78d8, env: 'LOG_ADMIN' },
   punish:     { cmd: 'لوق-العقوبات', title: '⚖️ لوق عقوبات الأدمن', desc: 'الطرد والتايم اوت والباند وفك الباند من الأدمن', color: 0x9b59b6, env: 'LOG_PUNISH' },
 };
@@ -61,10 +60,12 @@ async function buildMessage(e) {
 
   if (type === 'suspicious' || type === 'autoban') {
     const isBan = type === 'autoban';
+    const severe = e.severe === true;
+    if (severe) embed.setColor(0xd03030);
     embed
-      .setTitle(`${isBan ? '⛔ باند تلقائي' : '⚠️ شبهة'} — ${cut(e.label, 80)}`)
+      .setTitle(`${isBan ? '⛔ باند تلقائي' : severe ? '🔴 شبهة خطيرة (شبه مؤكد)' : '⚠️ شبهة'} — ${cut(String(e.label || '').replace(/^🔴\s*/, ''), 80)}`)
+      .setDescription(`**اليوزر:** \`${cut(e.name, 40)}\`${e.displayName ? `  •  **الاسم الظاهر:** ${cut(e.displayName, 40)}` : ''}\n${profile(e.userId, 'افتح بروفايله في روبلوكس')}`)
       .addFields(
-        { name: 'اللاعب', value: `${profile(e.userId, e.name)}${e.displayName ? ` (${cut(e.displayName, 40)})` : ''}`, inline: true },
         { name: 'UserId', value: '`' + e.userId + '`', inline: true },
         { name: 'رقم التنبيه', value: '`' + (e.id || '-') + '`', inline: true },
         { name: isBan ? 'سبب الباند' : 'وش صار', value: cut(e.detail) },
@@ -84,7 +85,7 @@ async function buildMessage(e) {
     if (gif) {
       files.push(new AttachmentBuilder(gif, { name: 'evidence.gif' }));
       embed.setImage('attachment://evidence.gif');
-      embed.setFooter({ text: 'الفديو = شخصية اللاعب وحركته آخر 8 ثواني من السيرفر (يمين: ارتفاعه عن الأرض • أحمر = بالهوا) • الإعادة ثلاثية الأبعاد بلوحة الأدمن ← 🛡️ الحماية' });
+      embed.setFooter({ text: 'الفديو = شخصية اللاعب وحركته آخر 8 ثواني من السيرفر (أحمر = بالهوا) • الباند يدوي: لوحة الأدمن ← ⚖️ العقوبات • الإعادة ثلاثية الأبعاد ← 🛡️ الحماية' });
     } else {
       embed.setFooter({ text: 'ما فيه تسجيل حركة لهالتنبيه' });
     }
