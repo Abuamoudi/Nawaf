@@ -1,0 +1,23 @@
+{
+  "name": "silkroad-logs-bot",
+  "version": "1.0.0",
+  "description": "بوت لوقات طريق الحرير (روبلوكس → دسكورد)",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "test": "node test/render-test.js && node test/messages-test.js"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@napi-rs/canvas": "^1.2.1",
+    "dejavu-fonts-ttf": "^2.37.3",
+    "discord.js": "^14.28.1",
+    "dotenv": "^18.0.10",
+    "express": "^4.22.3",
+    "gifenc": "^1.0.3"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "private": true
+}
