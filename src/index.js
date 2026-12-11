@@ -63,6 +63,7 @@ const client = new Client({ intents: [GatewayIntentBits.Guilds] });
 client.once('clientReady', async (c) => {
   console.log(`✅ البوت شغال: ${c.user.tag}`);
   try { await registerCommands(); } catch (e) { console.error('❌ تسجيل الأوامر فشل:', e.message); }
+  if (process.env.BOT_AVATAR_URL && !c.user.avatar) c.user.setAvatar(process.env.BOT_AVATAR_URL).then(() => console.log('✅ صورة البوت تغيرت')).catch((e) => console.error('❌ صورة البوت:', e.message));
 });
 
 client.on('interactionCreate', async (i) => {
