@@ -120,7 +120,32 @@ async function handle(e) {
   if (!id) return; // ما حددت قناة لهاللوق
   const ch = await client.channels.fetch(id).catch(() => null);
   if (!ch || !ch.isTextBased()) { console.warn(`⚠️ قناة ${e.type} مو موجودة أو ما أقدر أوصلها`); return; }
-  await ch.send(await buildMessage(e));
+  const msg = await buildMessage(e);
+  // 🔴 الشبهة الخطيرة: منشن لرتبة الأونر (OWNER_ROLE = اسم الرتبة أو رقمها، الافتراضي Owner)
+  if (e.type === 'suspicious' && e.severe === true) {
+    const role = await ownerRole(ch.guild);
+    if (role) {
+      msg.content = `${role} 🔴 شبهة خطيرة — \`${String(e.name || '').slice(0, 40)}\``;
+      msg.allowedMentions = { roles: [role.id] };
+    }
+  }
+  await ch.send(msg);
+}
+
+let ownerRoleCache = null;
+async function ownerRole(guild) {
+  if (!guild) return null;
+  if (ownerRoleCache && guild.roles.cache.has(ownerRoleCache)) return guild.roles.cache.get(ownerRoleCache);
+  const want = String(process.env.OWNER_ROLE || 'Owner').trim();
+  const roles = await guild.roles.fetch().catch(() => null);
+  if (!roles) return null;
+  const norm = (t) => t.toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+  const r = roles.get(want)
+    || roles.find((x) => norm(x.name) === norm(want))          // «👑 Owner» بالضبط (بدون الإيموجي)
+    || roles.find((x) => x.name.toLowerCase().includes(want.toLowerCase()));
+  if (!r) { console.warn(`⚠️ ما لقيت رتبة "${want}" للمنشن`); return null; }
+  ownerRoleCache = r.id;
+  return r;
 }
 
 // طابور: نرسل بالترتيب، والدسكورد.js يتكفل بحدود السرعة
